@@ -13,6 +13,17 @@ class Dataset_Custom(Dataset):
                  flag:str='train', len_val:int=0, scale:bool = True,
                  lookback_window = 28, prediction_window = 7
                  ):
+        """ 학습에 사용되는 데이터셋 클래스입니다
+
+        Args:
+            root_path (str): 폴더명
+            file_name (str): 파일명
+            flag (str, optional): 데이터셋 성격. Defaults to 'train'.
+            len_val (int, optional): 검증셋 길이. Defaults to 0.
+            scale (bool, optional): 스케일링 여부. Defaults to True.
+            lookback_window (int, optional): 입력 시퀀스 길이. Defaults to 28.
+            prediction_window (int, optional): 출력 시퀀스 길이. Defaults to 7.
+        """
         
         # 생성할 데이터셋의 성격
         assert flag in ['train', 'val', 'test']
@@ -36,9 +47,7 @@ class Dataset_Custom(Dataset):
         # 피처 테이블 생성
         self.n_cols = self.data_X.shape[1]
         self.embed_dayofweek_()
-        self.embed_month_()
         self.find_holiday_()
-        self.make_decay_(0.001)        
         #######
         
         # 텐서로 변환
@@ -47,9 +56,6 @@ class Dataset_Custom(Dataset):
         self.day_sin_lst = torch.tensor(self.day_sin_lst, dtype=torch.float32)
         self.day_cos_lst = torch.tensor(self.day_cos_lst, dtype=torch.float32)
         self.holiday_lst = torch.tensor(self.holiday_lst, dtype=torch.float32)
-        self.decay_lst = torch.tensor(self.decay_lst, dtype=torch.float32)
-        self.month_sin_lst = torch.tensor(self.month_sin_lst, dtype=torch.float32)
-        self.month_cos_lst = torch.tensor(self.month_cos_lst, dtype=torch.float32)
         #######
         
     def __read_data__(self):
@@ -62,7 +68,6 @@ class Dataset_Custom(Dataset):
         df = df_raw.pivot_table(index='영업일자',
                                 columns='영업장명_메뉴명',
                                 values='매출수량')  # 기대 shape: (532,193)
-        
         #######
         
         # 테이터셋 성격에 따라 시작 / 종료 지점 변경
@@ -98,25 +103,15 @@ class Dataset_Custom(Dataset):
         #######
         # 데이터 슬라이싱
         seq_x_sales = self.data_X[l_begin:l_end] # (28,193)
-        seq_x_max = seq_x_sales.max(dim=0)[0].repeat(28,1)  # (28,193)
-        seq_x_min = seq_x_sales.min(dim=0)[0].repeat(28,1)  # (28,193)
-        seq_x_mean = seq_x_sales.mean(dim=0).repeat(28,1)   # (28,193)
-        seq_x_total = seq_x_sales.sum(dim=0).repeat(28,1)   # (28,193)
         
         seq_x_day_sin = self.day_sin_lst[l_begin:l_end] # (28,193)
         seq_x_day_cos = self.day_cos_lst[l_begin:l_end] # (28,193)
-        seq_x_month_sin = self.month_sin_lst[l_begin:l_end] # (28,193)
-        seq_x_month_cos = self.month_cos_lst[l_begin:l_end] # (28,193)
         seq_x_holiday = self.holiday_lst[l_begin:l_end] # (28,193)
-        seq_x_decay = self.decay_lst    # (28,193)
 
         
-        # seq_x = torch.stack([seq_x_sales, seq_x_max, seq_x_min, seq_x_mean, seq_x_total,
-        #                      seq_x_day_sin, seq_x_day_cos, seq_x_month_sin, seq_x_month_cos,
-        #                      seq_x_holiday, seq_x_decay], dim=0)
         seq_x = torch.stack([seq_x_sales,
                              seq_x_day_sin, seq_x_day_cos,
-                             seq_x_holiday, seq_x_decay], dim=0)        
+                             seq_x_holiday], dim=0)
         seq_y = self.data_y[t_begin:t_end]
         
         #######
@@ -154,20 +149,6 @@ class Dataset_Custom(Dataset):
         
         self.day_sin_lst = np.full((self.data_X.shape[0], self.n_cols), data_sin)
         self.day_cos_lst = np.full((self.data_X.shape[0], self.n_cols), data_cos)
-    
-    def embed_month_(self):
-        date = pd.to_datetime(self.data_stamp)
-        data_sin = np.sin(2 * np.pi * date.month / 12).to_numpy().reshape(-1,1)
-        data_cos = np.cos(2 * np.pi * date.month / 12).to_numpy().reshape(-1,1)
-        
-        self.month_sin_lst = np.full((self.data_X.shape[0], self.n_cols), data_sin)
-        self.month_cos_lst = np.full((self.data_X.shape[0], self.n_cols), data_cos)
-        
-    def make_decay_(self, l=0.001):
-        # 날짜별 감쇠 멤버변수 추가 shape: (28,193)
-        weight = np.exp(-np.linspace(self.LOOKBACK_WINDOW-1, 0, self.LOOKBACK_WINDOW) * l).reshape(self.LOOKBACK_WINDOW, 1)
-        data = np.full((self.LOOKBACK_WINDOW, self.n_cols), weight)
-        self.decay_lst = data
     
     def scaler_fit(self, data):
         self.scaler = MinMaxScaler()
