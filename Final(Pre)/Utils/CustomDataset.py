@@ -85,7 +85,7 @@ class Dataset_Custom(Dataset):
         # 출력: 미래 매출 (7일)
         seq_y = torch.tensor(self.sales[l_end:t_end], dtype=torch.float32)
         
-        return seq_x, seq_y
+        return seq_x, seq_y.squeeze(-1)
         
     def __len__(self):
         return len(self._raw) - self._LOOKBACK - self._PREDICT + 1
