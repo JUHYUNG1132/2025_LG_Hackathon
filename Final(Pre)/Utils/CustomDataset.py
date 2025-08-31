@@ -1,3 +1,112 @@
+import numpy as np
+import pandas as pd
+
 import torch
 from torch.utils.data import Dataset
 
+from sklearn.preprocessing import MinMaxScaler
+
+import holidays
+
+class Dataset_Custom(Dataset):
+    """ 학습에 사용되는 데이터셋 클래스입니다
+
+    Args:
+        Base_Dataset (Dataset): Prototype Class, inherits torch dataset
+    """
+    def __init__(self, root_path:str, file_name:str, target_col:int,
+                 flag:str='train', len_val:int=0, scale:bool = True,
+                 lookback_window = 28, prediction_window = 7):
+        """ 학습에 사용되는 데이터셋 클래스입니다
+
+        Args:
+            root_path (str): 폴더명
+            file_name (str): 파일명
+            target_col (int): 타겟 메뉴 명
+            flag (str, optional): 데이터셋 성격. Defaults to 'train'.
+            len_val (int, optional): 검증셋 길이. Defaults to 0.
+            scale (bool, optional): 스케일링 여부. Defaults to True.
+            lookback_window (int, optional): 입력 시퀀스 길이. Defaults to 28.
+            prediction_window (int, optional): 출력 시퀀스 길이. Defaults to 7.
+        """
+        
+        # 생성할 데이터셋의 성격
+        assert flag in ['train', 'test']
+        type_map = {'train': 0, 'test': 1}
+        
+        self._type = type_map[flag]
+        self.id = target_col
+        self._LOOKBACK = lookback_window
+        self._PREDICT = prediction_window
+        
+        self.__read_data__(root_path + file_name)
+        
+        self._raw['매출수량'] = self._raw['매출수량'].clip(lower=0)
+        
+        if scale:
+            self.scaler = MinMaxScaler()
+            self.sales = self.scaler.fit_transform(self.sales)
+        else:
+            self.scaler = None
+            
+        self.day_sin_lst, self.day_cos_lst = self.embed_dayofweek(self._raw['영업일자'])
+        self.holiday_lst = self.find_holiday(self._raw['영업일자']) 
+        
+
+    def __read_data__(self, fpath):
+        df = pd.read_csv(fpath, parse_dates=['영업일자'])
+        df['menu_id']= pd.factorize(df.영업장명_메뉴명)[0]
+        
+        data = df[df.menu_id==self.id]
+        self._raw = data
+        self.sales = data.매출수량.values.reshape(-1,1)
+        
+    def __getitem__(self, index):
+        l_begin = index
+        l_end = index + self._LOOKBACK
+        t_end = l_end + self._PREDICT
+        
+        # 28일 + 7일 (총 35일 외부변수 포함)
+        seq_sales = self.sales[l_begin:l_end]   # 과거 매출
+        seq_sales_future = np.zeros((self._PREDICT, 1))  # 미래 매출은 dummy
+        
+        sales_all = np.concatenate([seq_sales, seq_sales_future], axis=0)
+        
+        day_sin_all = self.day_sin_lst[l_begin:t_end].reshape(-1, 1)
+        day_cos_all = self.day_cos_lst[l_begin:t_end].reshape(-1, 1)
+        holiday_all = self.holiday_lst[l_begin:t_end].reshape(-1, 1)
+        
+        # 입력: 매출(과거28+dummy7) + 외부변수(35일)
+        seq_x = torch.tensor(
+            np.concatenate([sales_all, day_sin_all, day_cos_all, holiday_all], axis=-1),
+            dtype=torch.float32
+        )
+        
+        # 출력: 미래 매출 (7일)
+        seq_y = torch.tensor(self.sales[l_end:t_end], dtype=torch.float32)
+        
+        return seq_x, seq_y
+        
+    def __len__(self):
+        return len(self._raw) - self._LOOKBACK - self._PREDICT + 1
+    
+    def __repr__(self):
+        return (f"Dataset_Custom(id:{self.id},type:{self._type},scale:{self.scaler})")
+    
+    def find_holiday(self, date):
+        # 공휴일 멤버변수 추가 shape: (샘플 수, 193)
+        data = np.ndarray((date.shape[0], 1), dtype=np.float32)
+        
+        for i, d in enumerate(date):
+            if (d in holidays.KR()):
+                data[i,:] = True
+            else:
+                data[i,:] = False
+                
+        return data
+    
+    def embed_dayofweek(self, date):
+        dow = date.dt.dayofweek.values
+        day_sin = np.sin(2 * np.pi * dow / 7).reshape(-1,1)
+        day_cos = np.cos(2 * np.pi * dow / 7).reshape(-1,1)
+        return day_sin, day_cos
