@@ -1,10 +1,8 @@
 # 할 일
 ---
 
-* EDA 재구성  ✅
-
 * Dataset 개선
-  * 모델 평가용 데이터셋 만들기 ✅
+  * Validation set 추가
   * 클래스 내부 구조 가독선 개선
 
 * DLinear 개선
