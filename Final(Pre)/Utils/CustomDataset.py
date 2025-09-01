@@ -32,6 +32,7 @@ class Dataset_Custom(Dataset):
         type_map = {'train': 0, 'val': 1, 'test': 2}
         
         self._type = type_map[flag]
+        self.len_val = len_val
         self.id = target_col
         self._LOOKBACK = lookback_window
         self._PREDICT = prediction_window
@@ -54,6 +55,10 @@ class Dataset_Custom(Dataset):
         df = pd.read_csv(fpath, parse_dates=['영업일자'])
         df['menu_id']= pd.factorize(df.영업장명_메뉴명)[0]
         data = df[df.menu_id==self.id]
+        
+        s_idx = [0, len(data)-self.len_val, 0][self._type]
+        e_idx = [len(data)-self.len_val, len(data), 28][self._type]
+        data = data[s_idx:e_idx]
         
         self._raw = data
         self.sales = data.매출수량.values.reshape(-1,1)
@@ -96,7 +101,7 @@ class Dataset_Custom(Dataset):
         return len(self._raw) - self._LOOKBACK - self._PREDICT + 1
     
     def __repr__(self):
-        return (f"Dataset_Custom(id:{self.id},type:{self._type},scale:{self.scaler})")
+        return (f"Dataset_Custom(id:{self.id},type:{self._type},len_val:{self.len_val},scale:{self.scaler})")
     
     def find_holiday(self, date):
         data = np.ndarray((date.shape[0], 1), dtype=np.float32)
