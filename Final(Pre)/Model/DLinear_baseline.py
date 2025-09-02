@@ -77,7 +77,7 @@ class LTSF_DLinear(torch.nn.Module):
         """
 
         sales_feat_encoder = x[:,:-self.forecast_size,0:1]  # (Batch_size, 28, 1)
-        extra_feat_encoder = x[:,:-self.forecast_size,1:]   # (Batch_size, 35, n_features - 1)
+        extra_feat_encoder = x[:,:-self.forecast_size,1:]   # (Batch_size, 28, n_features - 1)
         extra_feat_decoder = x[:,-self.forecast_size:,1:]   # (Batch_size, 7, n_features - 1)
         
         
