@@ -56,7 +56,7 @@ class Dataset_Custom(Dataset):
         df['menu_id']= pd.factorize(df.영업장명_메뉴명)[0]
         data = df[df.menu_id==self.id]
         
-        s_idx = [0, len(data)-self.len_val, 0][self._type]
+        s_idx = [0, len(data)-self.len_val-self._LOOKBACK, 0][self._type]
         e_idx = [len(data)-self.len_val, len(data), 28][self._type]
         data = data[s_idx:e_idx]
         
