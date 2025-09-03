@@ -39,8 +39,6 @@ class Dataset_Custom(Dataset):
         
         self.__read_data__(root_path + file_name)
         
-        self._raw['매출수량'] = self._raw['매출수량'].clip(lower=0)
-        
         if scale:
             self.scaler = MinMaxScaler()
             self.sales = self.scaler.fit_transform(self.sales)
@@ -61,6 +59,8 @@ class Dataset_Custom(Dataset):
         data = data[s_idx:e_idx]
         
         self._raw = data
+        self._raw['매출수량'] = self._raw['매출수량'].clip(lower=0)
+        
         self.sales = data.매출수량.values.reshape(-1,1)
         
         if (len(self._raw)<35) & (self._type!=0):

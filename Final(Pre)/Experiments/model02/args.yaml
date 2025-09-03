@@ -1,0 +1,23 @@
+ANNOTATIONS: Seasonality 히든 레이어(16차원) 추가
+BATCH_SIZE: 16
+EPOCH: 300
+KERNEL_SIZE: 21
+LEARNING_RATE: 0.0001
+LEN_VAL: 14
+LOOKBACK: 28
+LOSS_FUNC: !!python/name:torch.nn.modules.loss.MSELoss ''
+MODEL: DLinear_MLP
+OPTIMIZER: !!python/name:torch.optim.adamw.AdamW ''
+PREDICT: 7
+SAMPLE_NAME: ./data/sample_submission.csv
+SHUFFLE_TRAIN: true
+SUBMISSION_NAME: ./data/DLinear_pred.csv
+TEST_PATH: ./data/test/
+TRAIN_PATH: ./data/train/
+WEIGHT_DECAY: 0.0001
+device: cpu
+features:
+- sales
+- weekday embedding
+- holiday
+n_features: 4
