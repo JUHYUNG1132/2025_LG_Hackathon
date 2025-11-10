@@ -11,7 +11,7 @@ OPTIMIZER: !!python/name:torch.optim.adamw.AdamW ''
 PREDICT: 7
 SAMPLE_NAME: ./data/sample_submission.csv
 SHUFFLE_TRAIN: true
-SUBMISSION_NAME: ./data/DLinear_pred.csv
+SUBMISSION_NAME: ./data/DLinear_NHits.csv
 TEST_PATH: ./data/test/
 TRAIN_PATH: ./data/train/
 WEIGHT_DECAY: 0.0001

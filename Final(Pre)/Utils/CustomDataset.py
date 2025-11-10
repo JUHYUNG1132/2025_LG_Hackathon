@@ -47,6 +47,7 @@ class Dataset_Custom(Dataset):
             
         self.day_sin_lst, self.day_cos_lst = self.embed_dayofweek(self.date)
         self.holiday_lst = self.find_holiday(self.date) 
+        self.week_sin_lst, self.week_cos_lst = self.get_weeknumber(self.date)
                 
 
     def __read_data__(self, fpath):
@@ -85,10 +86,12 @@ class Dataset_Custom(Dataset):
         day_sin_all = self.day_sin_lst[l_begin:t_end].reshape(-1, 1)
         day_cos_all = self.day_cos_lst[l_begin:t_end].reshape(-1, 1)
         holiday_all = self.holiday_lst[l_begin:t_end].reshape(-1, 1)
+        week_sin_all = self.week_sin_lst[l_begin:t_end].reshape(-1,1)
+        week_cos_all = self.week_cos_lst[l_begin:t_end].reshape(-1,1)
         
         # 입력: 매출(과거28+dummy7) + 외부변수(35일)
         seq_x = torch.tensor(
-            np.concatenate([sales_all, day_sin_all, day_cos_all, holiday_all], axis=-1),
+            np.concatenate([sales_all, day_sin_all, day_cos_all, week_sin_all, week_cos_all, holiday_all], axis=-1),
             dtype=torch.float32
         )
         
@@ -119,6 +122,12 @@ class Dataset_Custom(Dataset):
         day_sin = np.sin(2 * np.pi * dow / 7).reshape(-1,1)
         day_cos = np.cos(2 * np.pi * dow / 7).reshape(-1,1)
         return day_sin, day_cos
+    
+    def get_weeknumber(self, date):
+        woy = date.dt.isocalendar().week.values
+        week_sin = np.sin(2 * np.pi * woy / 52).reshape(-1,1)
+        week_cos = np.cos(2 * np.pi * woy / 52).reshape(-1,1)
+        return week_sin, week_cos
     
     def inverse_transform(self, data:torch.Tensor):
         """ 스케일링 복원

@@ -10,9 +10,8 @@ from types import SimpleNamespace
 
 def trainer(model:nn.Module, dloader:DataLoader, eval_dloader:DataLoader, args:SimpleNamespace):
     EPOCH = args.epoch
-    # criterion = args.loss()
-    criterion = args.loss(reduction='none')       # 스파이크 가중치
-    
+    # criterion = args.loss(reduction='none')
+    criterion = args.loss()
     optimizer = args.optimizer(model.parameters(), lr=args.lr, weight_decay=args.decay)
     
     best_val_loss = float('inf')
@@ -34,8 +33,8 @@ def trainer(model:nn.Module, dloader:DataLoader, eval_dloader:DataLoader, args:S
             optimizer.zero_grad()
             predictions= model(x_batch)
             loss = criterion(predictions, y_batch)
-            weights = torch.where(y_batch > predictions*3, 10.0, 1.0).to(args.device)     # 스파이크 가중치
-            loss = (loss * weights).mean()        # 스파이크 가중치
+            # weights = torch.where(y_batch > predictions*3, 10.0, 1.0).to(args.device)
+            # loss = (loss * weights).mean() 
             
             loss.backward()
             optimizer.step()
