@@ -1,7 +1,8 @@
 __pycache__/
-
-
-
 .DS_Store
 save/
 scalers.pkl
+Qualifying/test/
+Qualifying/train/
+Qualifying/images/
+Final(Pre)/data/
